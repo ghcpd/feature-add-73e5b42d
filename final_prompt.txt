@@ -1,0 +1,70 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+
+## Repository
+- Repo: pallets/flask
+- Local repo: /tmp/bugbash_feature-add-73e5b42d_goldeneye_ar7emy8h/repo  (read & edit files here)
+- Docker container: bugbash-4c9ba7ff  (test here, repo mounted at /repo)
+
+## Problem Statement
+## `jsonify` raises TypeError for `datetime.date` objects after upgrading
+
+Hi, I just upgraded Flask to the latest version and something that was working perfectly before is now completely broken. I have a simple endpoint that returns a date value using `jsonify`:
+
+```python
+from datetime import date
+from flask import Flask, jsonify
+
+app = Flask(__name__)
+
+@app.route('/events')
+def upcoming():
+    return jsonify(next_event=date(2025, 6, 15))
+```
+
+This used to return a nice JSON response with the date formatted as an HTTP date string, like `"Sun, 15 Jun 2025 00:00:00 GMT"`. Now when I hit that endpoint I get a 500 error with:
+
+```
+TypeError: Object of type date is not JSON serializable
+```
+
+Interestingly, if I change the `date` to a full `datetime` (with time included), it works fine. So `datetime(2025, 6, 15, 12, 0)` serializes correctly but `date(2025, 6, 15)` crashes.
+
+This also happens when I use `flask.json.dumps()` directly — same TypeError when passing a `date` object, both inside and outside an app context.
+
+I haven't changed any of my own code or configuration. I'm on Python 3.10 on Ubuntu. I'm wondering if maybe a dependency update broke something? Or maybe there was some change in how dates are handled internally? It seems like the JSON serialization just forgot about date-only objects and only handles the full datetime type now.
+
+This is a pretty big regression for us since we have a bunch of API endpoints that return date fields from our database models. Everything was fine on the previous version.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-4c9ba7ff bash -c "cd /repo && pip install -e '.[dev]'"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-add-73e5b42d_goldeneye_ar7emy8h/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-4c9ba7ff bash -c "cd /repo && python3 -m pytest tests/test_json.py::test_jsonify_datetime[value1] -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-73e5b42d_goldeneye_ar7emy8h/repo.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+   - The test should FAIL on the current code and PASS after your fix.
+   - Run the test to confirm it fails.
+4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-73e5b42d_goldeneye_ar7emy8h/repo.
+5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-4c9ba7ff bash -c "cd /repo && python3 -m pytest tests/test_json.py::test_jsonify_datetime[value1] -xvs"
+6. **Iterate** until all tests pass.
+7. **Remove Your Verification Test**: Revert ALL test changes.
+   Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-73e5b42d_goldeneye_ar7emy8h/repo to revert each test file.
+8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-73e5b42d_goldeneye_ar7emy8h/repo && git diff` to output the final patch
+   (bug fix only, no test additions).
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- The verification test is for development only — remove it before the final patch.
+- Ensure ALL existing tests still pass.
