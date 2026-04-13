@@ -1,0 +1,1825 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `ba59580a-e069-4183-8259-a2f53348ddbb`  
+> - **Started:** 4/13/2026, 5:42:18 AM  
+> - **Duration:** 1m 35s  
+> - **Exported:** 4/13/2026, 5:43:54 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_8d45a73c.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 5s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_8d45a73c.txt.**
+
+/tmp/prompt_8d45a73c.txt
+
+<details>
+<summary>71 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: pallets/flask
+7. - Local repo: /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo  (read & edit files here)
+8. - Docker container: bugbash-f330013f  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## `jsonify` raises TypeError for `datetime.date` objects after upgrading
+12. 
+13. Hi, I just upgraded Flask to the latest version and something that was working perfectly before is now completely broken. I have a simple endpoint that returns a date value using `jsonify`:
+14. 
+15. ```python
+16. from datetime import date
+17. from flask import Flask, jsonify
+18. 
+19. app = Flask(__name__)
+20. 
+21. @app.route('/events')
+22. def upcoming():
+23.     return jsonify(next_event=date(2025, 6, 15))
+24. ```
+25. 
+26. This used to return a nice JSON response with the date formatted as an HTTP date string, like `"Sun, 15 Jun 2025 00:00:00 GMT"`. Now when I hit that endpoint I get a 500 error with:
+27. 
+28. ```
+29. TypeError: Object of type date is not JSON serializable
+30. ```
+31. 
+32. Interestingly, if I change the `date` to a full `datetime` (with time included), it works fine. So `datetime(2025, 6, 15, 12, 0)` serializes correctly but `date(2025, 6, 15)` crashes.
+33. 
+34. This also happens when I use `flask.json.dumps()` directly — same TypeError when passing a `date` object, both inside and outside an app context.
+35. 
+36. I haven't changed any of my own code or configuration. I'm on Python 3.10 on Ubuntu. I'm wondering if maybe a dependency update broke something? Or maybe there was some change in how dates are handled internally? It seems like the JSON serialization just forgot about date-only objects and only handles the full datetime type now.
+37. 
+38. This is a pretty big regression for us since we have a bunch of API endpoints that return date fields from our database models. Everything was fine on the previous version.
+39. 
+40. ## Setup (if needed)
+41. ```bash
+42. docker exec bugbash-f330013f bash -c "cd /repo && pip install -e '.[dev]'"
+43. ```
+44. 
+45. ## Testing
+46. Files are bind-mounted — edits in /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo are immediately visible
+47. in the container. No sync step is needed.
+48. ```bash
+49. docker exec bugbash-f330013f bash -c "cd /repo && python3 -m pytest tests/test_json.py::test_jsonify_datetime[value1] -xvs"
+50. ```
+51. 
+52. ## Workflow
+53. 1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo.
+54. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+55. 3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+56.    - The test should FAIL on the current code and PASS after your fix.
+57.    - Run the test to confirm it fails.
+58. 4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo.
+59. 5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+60.    docker exec bugbash-f330013f bash -c "cd /repo && python3 -m pytest tests/test_json.py::test_jsonify_datetime[value1] -xvs"
+61. 6. **Iterate** until all tests pass.
+62. 7. **Remove Your Verification Test**: Revert ALL test changes.
+63.    Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo to revert each test file.
+64. 8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo && git diff` to output the final patch
+65.    (bug fix only, no test additions).
+66. 
+67. IMPORTANT:
+68. - Only modify files necessary to fix the bug.
+69. - The verification test is for development only — remove it before the final patch.
+70. - Ensure ALL existing tests still pass.
+71.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 13s</sub>
+
+### 💬 Copilot
+
+I’ve got the issue details; next I’m tracing the JSON serialization path and the existing date/datetime coverage before I patch anything.
+
+---
+
+<sub>⏱️ 13s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "jsonify|JSONProvider|default\\(|datetime|date",
+  "path": "/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>120 lines</summary>
+
+```
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/__init__.py:17:    :meth:`app.json.dumps() <flask.json.provider.JSONProvider.dumps>`
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/__init__.py:43:    kwargs.setdefault("default", _default)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/__init__.py:51:    :meth:`app.json.dump() <flask.json.provider.JSONProvider.dump>`
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/__init__.py:73:        kwargs.setdefault("default", _default)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/__init__.py:81:    :meth:`app.json.loads() <flask.json.provider.JSONProvider.loads>`
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/__init__.py:112:    :meth:`app.json.load() <flask.json.provider.JSONProvider.load>`
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/__init__.py:138:def jsonify(*args: t.Any, **kwargs: t.Any) -> Response:
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/__init__.py:145:    :meth:`app.json.response() <flask.json.provider.JSONProvider.response>`.
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/cli.py:13:from functools import update_wrapper
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/cli.py:367:            # Update the app's debug flag through the descriptor so that
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/cli.py:402:    return update_wrapper(decorator, f)  # type: ignore[return-value]
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/cli.py:436:        kwargs.setdefault("cls", AppGroup)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/cli.py:585:        extra["context_settings"].setdefault("auto_envvar_prefix", "FLASK")
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/cli.py:645:            rv.update(info.load_app().cli.list_commands(ctx))
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/cli.py:828:def _validate_key(ctx: click.Context, param: click.Parameter, value: t.Any) -> t.Any:
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/cli.py:870:    validated as a :class:`click.Path` type.
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/cli.py:894:    callback=_validate_key,
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/cli.py:1025:    ctx.update(current_app.make_shell_context())
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:9:from datetime import datetime
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:10:from datetime import timedelta
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:12:from werkzeug.http import http_date
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:20:class JSONProvider:
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:95:        The :func:`~flask.json.jsonify` function calls this method for
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:109:def _default(o: t.Any) -> t.Any:
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:113:    if isinstance(o, datetime):
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:114:        return http_date(o)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:128:class DefaultJSONProvider(JSONProvider):
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:132:    -   :class:`datetime.datetime` and :class:`datetime.date` are
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:134:        date format.
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:180:        kwargs.setdefault("default", self.default)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:181:        kwargs.setdefault("ensure_ascii", self.ensure_ascii)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:182:        kwargs.setdefault("sort_keys", self.sort_keys)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:213:            dump_args.setdefault("indent", 2)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py:215:            dump_args.setdefault("separators", (",", ":"))
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/tag.py:49:from datetime import datetime
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/tag.py:53:from werkzeug.http import http_date
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/tag.py:54:from werkzeug.http import parse_date
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/tag.py:210:        return isinstance(value, datetime)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/tag.py:213:        return http_date(value)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/tag.py:216:        return parse_date(value)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/tag.py:231:    * :class:`~datetime.datetime`
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/config.py:190:        """Updates the values in the config from a Python file.  This function
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/config.py:219:        """Updates the values from the given object.  An object can be of one
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/config.py:263:        """Update the values in the config from a file that is loaded
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/config.py:307:        """Updates the config like :meth:`update` ignoring items with
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/config.py:316:            mappings.update(mapping)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/config.py:317:        mappings.update(kwargs)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:9:from datetime import timedelta
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:10:from functools import update_wrapper
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:92:    return update_wrapper(wrapper, f)  # type: ignore[return-value]
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:106:    return update_wrapper(wrapper, f)  # type: ignore[return-value]
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:257:        # These method signatures were updated to take a ctx param. Detect
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:495:        rv.globals.update(
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:590:    def update_template_context(
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:593:        """Update the template context with some commonly used variables.
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:600:        :param context: the context as a dictionary that is updated in place
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:616:                    context.update(self.ensure_sync(func)())
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:618:        context.update(orig_ctx)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:629:            rv.update(processor())
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:739:        options.setdefault("use_reloader", self.debug)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:740:        options.setdefault("use_debugger", self.debug)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:741:        options.setdefault("threaded", True)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:1062:        rv.allow.update(methods)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:1213:            values.update(
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:1241:                A dictionary that will be jsonify'd before being returned.
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:1244:                A list that will be jsonify'd before being returned.
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/app.py:1362:            rv.headers.update(headers)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/__init__.py:23:from .json import jsonify as jsonify
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/blueprints.py:5:from datetime import timedelta
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/helpers.py:7:from datetime import datetime
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/helpers.py:9:from functools import update_wrapper
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/helpers.py:124:        return update_wrapper(decorator, generator_or_function)  # type: ignore[arg-type]
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/helpers.py:343:    #     session.setdefault('_flashes', []).append((category, message))
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/helpers.py:408:    kwargs.update(
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/helpers.py:424:    last_modified: datetime | int | float | None = None,
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/templating.py:112:            result.update(loader.list_templates())
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/templating.py:125:    app.update_template_context(ctx, context)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/templating.py:167:    app.update_template_context(ctx, context)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sessions.py:7:from datetime import datetime
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sessions.py:8:from datetime import timezone
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sessions.py:77:        def on_update(self: te.Self) -> None:
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sessions.py:80:        super().__init__(initial, on_update)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sessions.py:96:    __setitem__ = __delitem__ = clear = pop = popitem = update = setdefault = _fail
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sessions.py:223:    def get_expiration_time(self, app: Flask, session: SessionMixin) -> datetime | None:
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sessions.py:224:        """A helper method that returns an expiration date for the session
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sessions.py:230:            return datetime.now(timezone.utc) + app.permanent_session_lifetime
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sessions.py:299:    #: such as datetime objects or tuples.
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/views.py:173:                    methods.update(base.methods)  # type: ignore[attr-defined]
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/blueprints.py:6:from functools import update_wrapper
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/blueprints.py:85:        self.url_defaults.update(self.options.get("url_defaults", ()))
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/blueprints.py:103:        options.setdefault("subdomain", self.subdomain)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/blueprints.py:244:        self.record(update_wrapper(wrapper, func))
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/blueprints.py:341:                app.cli.commands.update(self.cli.commands)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/blueprints.py:619:            lambda s: s.app.before_request_funcs.setdefault(None, []).append(f)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/blueprints.py:629:            lambda s: s.app.after_request_funcs.setdefault(None, []).append(f)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/blueprints.py:639:            lambda s: s.app.teardown_request_funcs.setdefault(None, []).append(f)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/blueprints.py:651:            lambda s: s.app.template_context_processors.setdefault(None, []).append(f)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/blueprints.py:680:            lambda s: s.app.url_value_preprocessors.setdefault(None, []).append(f)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/blueprints.py:690:            lambda s: s.app.url_default_functions.setdefault(None, []).append(f)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/app.py:7:from datetime import timedelta
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/app.py:26:from ..json.provider import DefaultJSONProvider
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/app.py:27:from ..json.provider import JSONProvider
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/app.py:215:    #: A :class:`~datetime.timedelta` which is used to set the expiration
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/app.py:216:    #: date of a permanent session.  The default is 31 days which makes a
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/app.py:227:    json_provider_class: type[JSONProvider] = DefaultJSONProvider
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/app.py:228:    """A subclass of :class:`~flask.json.provider.JSONProvider`. An
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/app.py:232:    The default, :class:`~flask.json.provider.DefaultJSONProvider`, uses
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/app.py:326:        self.json: JSONProvider = self.json_provider_class(self)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/app.py:335:        The default, :class:`~flask.json.provider.DefaultJSONProvider`,
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/scaffold.py:9:from functools import update_wrapper
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/scaffold.py:49:    return t.cast(F, update_wrapper(wrapper_func, f))
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/scaffold.py:483:        self.before_request_funcs.setdefault(None, []).append(f)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/scaffold.py:504:        self.after_request_funcs.setdefault(None, []).append(f)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/scaffold.py:538:        self.teardown_request_funcs.setdefault(None, []).append(f)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/sansio/scaffold.py:587:        update the values passed in place.
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/testing.py:179:        self._update_cookies_from_response(
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/ctx.py:5:from functools import update_wrapper
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/ctx.py:93:    def setdefault(self, name: str, default: t.Any = None) -> t.Any:
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/ctx.py:103:        return self.__dict__.setdefault(name, default)
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/ctx.py:206:    return update_wrapper(wrapper, f)  # type: ignore[return-value]
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 13s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/tests/test_json.py.**
+
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/tests/test_json.py
+
+<details>
+<summary>347 lines</summary>
+
+```
+1. import datetime
+2. import decimal
+3. import io
+4. import uuid
+5. 
+6. import pytest
+7. from werkzeug.http import http_date
+8. 
+9. import flask
+10. from flask import json
+11. from flask.json.provider import DefaultJSONProvider
+12. 
+13. 
+14. @pytest.mark.parametrize("debug", (True, False))
+15. def test_bad_request_debug_message(app, client, debug):
+16.     app.config["DEBUG"] = debug
+17.     app.config["TRAP_BAD_REQUEST_ERRORS"] = False
+18. 
+19.     @app.route("/json", methods=["POST"])
+20.     def post_json():
+21.         flask.request.get_json()
+22.         return None
+23. 
+24.     rv = client.post("/json", data=None, content_type="application/json")
+25.     assert rv.status_code == 400
+26.     contains = b"Failed to decode JSON object" in rv.data
+27.     assert contains == debug
+28. 
+29. 
+30. def test_json_bad_requests(app, client):
+31.     @app.route("/json", methods=["POST"])
+32.     def return_json():
+33.         return flask.jsonify(foo=str(flask.request.get_json()))
+34. 
+35.     rv = client.post("/json", data="malformed", content_type="application/json")
+36.     assert rv.status_code == 400
+37. 
+38. 
+39. def test_json_custom_mimetypes(app, client):
+40.     @app.route("/json", methods=["POST"])
+41.     def return_json():
+42.         return flask.request.get_json()
+43. 
+44.     rv = client.post("/json", data='"foo"', content_type="application/x+json")
+45.     assert rv.data == b"foo"
+46. 
+47. 
+48. @pytest.mark.parametrize(
+49.     "test_value,expected", [(True, '"\\u2603"'), (False, '"\u2603"')]
+50. )
+51. def test_json_as_unicode(test_value, expected, app, app_ctx):
+52.     app.json.ensure_ascii = test_value
+53.     rv = app.json.dumps("\N{SNOWMAN}")
+54.     assert rv == expected
+55. 
+56. 
+57. def test_json_dump_to_file(app, app_ctx):
+58.     test_data = {"name": "Flask"}
+59.     out = io.StringIO()
+60. 
+61.     flask.json.dump(test_data, out)
+62.     out.seek(0)
+63.     rv = flask.json.load(out)
+64.     assert rv == test_data
+65. 
+66. 
+67. @pytest.mark.parametrize(
+68.     "test_value", [0, -1, 1, 23, 3.14, "s", "longer string", True, False, None]
+69. )
+70. def test_jsonify_basic_types(test_value, app, client):
+71.     url = "/jsonify_basic_types"
+72.     app.add_url_rule(url, url, lambda x=test_value: flask.jsonify(x))
+73.     rv = client.get(url)
+74.     assert rv.mimetype == "application/json"
+75.     assert flask.json.loads(rv.data) == test_value
+76. 
+77. 
+78. def test_jsonify_dicts(app, client):
+79.     d = {
+80.         "a": 0,
+81.         "b": 23,
+82.         "c": 3.14,
+83.         "d": "t",
+84.         "e": "Hi",
+85.         "f": True,
+86.         "g": False,
+87.         "h": ["test list", 10, False],
+88.         "i": {"test": "dict"},
+89.     }
+90. 
+91.     @app.route("/kw")
+92.     def return_kwargs():
+93.         return flask.jsonify(**d)
+94. 
+95.     @app.route("/dict")
+96.     def return_dict():
+97.         return flask.jsonify(d)
+98. 
+99.     for url in "/kw", "/dict":
+100.         rv = client.get(url)
+101.         assert rv.mimetype == "application/json"
+102.         assert flask.json.loads(rv.data) == d
+103. 
+104. 
+105. def test_jsonify_arrays(app, client):
+106.     """Test jsonify of lists and args unpacking."""
+107.     a_list = [
+108.         0,
+109.         42,
+110.         3.14,
+111.         "t",
+112.         "hello",
+113.         True,
+114.         False,
+115.         ["test list", 2, False],
+116.         {"test": "dict"},
+117.     ]
+118. 
+119.     @app.route("/args_unpack")
+120.     def return_args_unpack():
+121.         return flask.jsonify(*a_list)
+122. 
+123.     @app.route("/array")
+124.     def return_array():
+125.         return flask.jsonify(a_list)
+126. 
+127.     for url in "/args_unpack", "/array":
+128.         rv = client.get(url)
+129.         assert rv.mimetype == "application/json"
+130.         assert flask.json.loads(rv.data) == a_list
+131. 
+132. 
+133. @pytest.mark.parametrize(
+134.     "value", [datetime.datetime(1973, 3, 11, 6, 30, 45), datetime.date(1975, 1, 5)]
+135. )
+136. def test_jsonify_datetime(app, client, value):
+137.     @app.route("/")
+138.     def index():
+139.         return flask.jsonify(value=value)
+140. 
+141.     r = client.get()
+142.     assert r.json["value"] == http_date(value)
+143. 
+144. 
+145. class FixedOffset(datetime.tzinfo):
+146.     """Fixed offset in hours east from UTC.
+147. 
+148.     This is a slight adaptation of the ``FixedOffset`` example found in
+149.     https://docs.python.org/2.7/library/datetime.html.
+150.     """
+151. 
+152.     def __init__(self, hours, name):
+153.         self.__offset = datetime.timedelta(hours=hours)
+154.         self.__name = name
+155. 
+156.     def utcoffset(self, dt):
+157.         return self.__offset
+158. 
+159.     def tzname(self, dt):
+160.         return self.__name
+161. 
+162.     def dst(self, dt):
+163.         return datetime.timedelta()
+164. 
+165. 
+166. @pytest.mark.parametrize("tz", (("UTC", 0), ("PST", -8), ("KST", 9)))
+167. def test_jsonify_aware_datetimes(tz):
+168.     """Test if aware datetime.datetime objects are converted into GMT."""
+169.     tzinfo = FixedOffset(hours=tz[1], name=tz[0])
+170.     dt = datetime.datetime(2017, 1, 1, 12, 34, 56, tzinfo=tzinfo)
+171.     gmt = FixedOffset(hours=0, name="GMT")
+172.     expected = dt.astimezone(gmt).strftime('"%a, %d %b %Y %H:%M:%S %Z"')
+173.     assert flask.json.dumps(dt) == expected
+174. 
+175. 
+176. def test_jsonify_uuid_types(app, client):
+177.     """Test jsonify with uuid.UUID types"""
+178. 
+179.     test_uuid = uuid.UUID(bytes=b"\xde\xad\xbe\xef" * 4)
+180.     url = "/uuid_test"
+181.     app.add_url_rule(url, url, lambda: flask.jsonify(x=test_uuid))
+182. 
+183.     rv = client.get(url)
+184. 
+185.     rv_x = flask.json.loads(rv.data)["x"]
+186.     assert rv_x == str(test_uuid)
+187.     rv_uuid = uuid.UUID(rv_x)
+188.     assert rv_uuid == test_uuid
+189. 
+190. 
+191. def test_json_decimal():
+192.     rv = flask.json.dumps(decimal.Decimal("0.003"))
+193.     assert rv == '"0.003"'
+194. 
+195. 
+196. def test_json_attr(app, client):
+197.     @app.route("/add", methods=["POST"])
+198.     def add():
+199.         json = flask.request.get_json()
+200.         return str(json["a"] + json["b"])
+201. 
+202.     rv = client.post(
+203.         "/add",
+204.         data=flask.json.dumps({"a": 1, "b": 2}),
+205.         content_type="application/json",
+206.     )
+207.     assert rv.data == b"3"
+208. 
+209. 
+210. def test_tojson_filter(app, req_ctx):
+211.     # The tojson filter is tested in Jinja, this confirms that it's
+212.     # using Flask's dumps.
+213.     rv = flask.render_template_string(
+214.         "const data = {{ data|tojson }};",
+215.         data={"name": "</script>", "time": datetime.datetime(2021, 2, 1, 7, 15)},
+216.     )
+217.     assert rv == (
+218.         'const data = {"name": "\\u003c/script\\u003e",'
+219.         ' "time": "Mon, 01 Feb 2021 07:15:00 GMT"};'
+220.     )
+221. 
+222. 
+223. def test_json_customization(app, client):
+224.     class X:  # noqa: B903, for Python2 compatibility
+225.         def __init__(self, val):
+226.             self.val = val
+227. 
+228.     def default(o):
+229.         if isinstance(o, X):
+230.             return f"<{o.val}>"
+231. 
+232.         return DefaultJSONProvider.default(o)
+233. 
+234.     class CustomProvider(DefaultJSONProvider):
+235.         def object_hook(self, obj):
+236.             if len(obj) == 1 and "_foo" in obj:
+237.                 return X(obj["_foo"])
+238. 
+239.             return obj
+240. 
+241.         def loads(self, s, **kwargs):
+242.             kwargs.setdefault("object_hook", self.object_hook)
+243.             return super().loads(s, **kwargs)
+244. 
+245.     app.json = CustomProvider(app)
+246.     app.json.default = default
+247. 
+248.     @app.route("/", methods=["POST"])
+249.     def index():
+250.         return flask.json.dumps(flask.request.get_json()["x"])
+251. 
+252.     rv = client.post(
+253.         "/",
+254.         data=flask.json.dumps({"x": {"_foo": 42}}),
+255.         content_type="application/json",
+256.     )
+257.     assert rv.data == b'"<42>"'
+258. 
+259. 
+260. def _has_encoding(name):
+261.     try:
+262.         import codecs
+263. 
+264.         codecs.lookup(name)
+265.         return True
+266.     except LookupError:
+267.         return False
+268. 
+269. 
+270. def test_json_key_sorting(app, client):
+271.     app.debug = True
+272.     assert app.json.sort_keys
+273.     d = dict.fromkeys(range(20), "foo")
+274. 
+275.     @app.route("/")
+276.     def index():
+277.         return flask.jsonify(values=d)
+278. 
+279.     rv = client.get("/")
+280.     lines = [x.strip() for x in rv.data.strip().decode("utf-8").splitlines()]
+281.     sorted_by_str = [
+282.         "{",
+283.         '"values": {',
+284.         '"0": "foo",',
+285.         '"1": "foo",',
+286.         '"10": "foo",',
+287.         '"11": "foo",',
+288.         '"12": "foo",',
+289.         '"13": "foo",',
+290.         '"14": "foo",',
+291.         '"15": "foo",',
+292.         '"16": "foo",',
+293.         '"17": "foo",',
+294.         '"18": "foo",',
+295.         '"19": "foo",',
+296.         '"2": "foo",',
+297.         '"3": "foo",',
+298.         '"4": "foo",',
+299.         '"5": "foo",',
+300.         '"6": "foo",',
+301.         '"7": "foo",',
+302.         '"8": "foo",',
+303.         '"9": "foo"',
+304.         "}",
+305.         "}",
+306.     ]
+307.     sorted_by_int = [
+308.         "{",
+309.         '"values": {',
+310.         '"0": "foo",',
+311.         '"1": "foo",',
+312.         '"2": "foo",',
+313.         '"3": "foo",',
+314.         '"4": "foo",',
+315.         '"5": "foo",',
+316.         '"6": "foo",',
+317.         '"7": "foo",',
+318.         '"8": "foo",',
+319.         '"9": "foo",',
+320.         '"10": "foo",',
+321.         '"11": "foo",',
+322.         '"12": "foo",',
+323.         '"13": "foo",',
+324.         '"14": "foo",',
+325.         '"15": "foo",',
+326.         '"16": "foo",',
+327.         '"17": "foo",',
+328.         '"18": "foo",',
+329.         '"19": "foo"',
+330.         "}",
+331.         "}",
+332.     ]
+333. 
+334.     try:
+335.         assert lines == sorted_by_int
+336.     except AssertionError:
+337.         assert lines == sorted_by_str
+338. 
+339. 
+340. def test_html_method():
+341.     class ObjectWithHTML:
+342.         def __html__(self):
+343.             return "<p>test</p>"
+344. 
+345.     result = json.dumps(ObjectWithHTML())
+346.     assert result == '"<p>test</p>"'
+347.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 13s</sub>
+
+### ✅ `bash`
+
+**Check worktree status**
+
+$ cd /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo && git --no-pager status --short
+
+```
+?? final_prompt.txt
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### 💬 Copilot
+
+The regression is already visible in the code path: the JSON provider documents support for `date`, but the fallback serializer only checks `datetime`. I’m reading that file now, then I’ll add a temporary reproducer for the direct `dumps()` case.
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py.**
+
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py
+
+<details>
+<summary>220 lines</summary>
+
+```
+1. from __future__ import annotations
+2. 
+3. import dataclasses
+4. import decimal
+5. import json
+6. import typing as t
+7. import uuid
+8. import weakref
+9. from datetime import datetime
+10. from datetime import timedelta
+11. 
+12. from werkzeug.http import http_date
+13. 
+14. if t.TYPE_CHECKING:  # pragma: no cover
+15.     from werkzeug.sansio.response import Response
+16. 
+17.     from ..sansio.app import App
+18. 
+19. 
+20. class JSONProvider:
+21.     """A standard set of JSON operations for an application. Subclasses
+22.     of this can be used to customize JSON behavior or use different
+23.     JSON libraries.
+24. 
+25.     To implement a provider for a specific library, subclass this base
+26.     class and implement at least :meth:`dumps` and :meth:`loads`. All
+27.     other methods have default implementations.
+28. 
+29.     To use a different provider, either subclass ``Flask`` and set
+30.     :attr:`~flask.Flask.json_provider_class` to a provider class, or set
+31.     :attr:`app.json <flask.Flask.json>` to an instance of the class.
+32. 
+33.     :param app: An application instance. This will be stored as a
+34.         :class:`weakref.proxy` on the :attr:`_app` attribute.
+35. 
+36.     .. versionadded:: 2.2
+37.     """
+38. 
+39.     def __init__(self, app: App) -> None:
+40.         self._app: App = weakref.proxy(app)
+41. 
+42.     def dumps(self, obj: t.Any, **kwargs: t.Any) -> str:
+43.         """Serialize data as JSON.
+44. 
+45.         :param obj: The data to serialize.
+46.         :param kwargs: May be passed to the underlying JSON library.
+47.         """
+48.         raise NotImplementedError
+49. 
+50.     def dump(self, obj: t.Any, fp: t.IO[str], **kwargs: t.Any) -> None:
+51.         """Serialize data as JSON and write to a file.
+52. 
+53.         :param obj: The data to serialize.
+54.         :param fp: A file opened for writing text. Should use the UTF-8
+55.             encoding to be valid JSON.
+56.         :param kwargs: May be passed to the underlying JSON library.
+57.         """
+58.         fp.write(self.dumps(obj, **kwargs))
+59. 
+60.     def loads(self, s: str | bytes, **kwargs: t.Any) -> t.Any:
+61.         """Deserialize data as JSON.
+62. 
+63.         :param s: Text or UTF-8 bytes.
+64.         :param kwargs: May be passed to the underlying JSON library.
+65.         """
+66.         raise NotImplementedError
+67. 
+68.     def load(self, fp: t.IO[t.AnyStr], **kwargs: t.Any) -> t.Any:
+69.         """Deserialize data as JSON read from a file.
+70. 
+71.         :param fp: A file opened for reading text or UTF-8 bytes.
+72.         :param kwargs: May be passed to the underlying JSON library.
+73.         """
+74.         return self.loads(fp.read(), **kwargs)
+75. 
+76.     def _prepare_response_obj(
+77.         self, args: tuple[t.Any, ...], kwargs: dict[str, t.Any]
+78.     ) -> t.Any:
+79.         if args and kwargs:
+80.             raise TypeError("app.json.response() takes either args or kwargs, not both")
+81. 
+82.         if not args and not kwargs:
+83.             return None
+84. 
+85.         if len(args) == 1:
+86.             return args[0]
+87. 
+88.         return args or kwargs
+89. 
+90.     def response(self, *args: t.Any, **kwargs: t.Any) -> Response:
+91.         """Serialize the given arguments as JSON, and return a
+92.         :class:`~flask.Response` object with the ``application/json``
+93.         mimetype.
+94. 
+95.         The :func:`~flask.json.jsonify` function calls this method for
+96.         the current application.
+97. 
+98.         Either positional or keyword arguments can be given, not both.
+99.         If no arguments are given, ``None`` is serialized.
+100. 
+101.         :param args: A single value to serialize, or multiple values to
+102.             treat as a list to serialize.
+103.         :param kwargs: Treat as a dict to serialize.
+104.         """
+105.         obj = self._prepare_response_obj(args, kwargs)
+106.         return self._app.response_class(self.dumps(obj), mimetype="application/json")
+107. 
+108. 
+109. def _default(o: t.Any) -> t.Any:
+110.     if isinstance(o, timedelta):
+111.         return o.total_seconds()
+112. 
+113.     if isinstance(o, datetime):
+114.         return http_date(o)
+115. 
+116.     if isinstance(o, (decimal.Decimal, uuid.UUID)):
+117.         return str(o)
+118. 
+119.     if dataclasses and dataclasses.is_dataclass(o):
+120.         return dataclasses.asdict(o)  # type: ignore[arg-type]
+121. 
+122.     if hasattr(o, "__html__"):
+123.         return str(o.__html__())
+124. 
+125.     raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+126. 
+127. 
+128. class DefaultJSONProvider(JSONProvider):
+129.     """Provide JSON operations using Python's built-in :mod:`json`
+130.     library. Serializes the following additional data types:
+131. 
+132.     -   :class:`datetime.datetime` and :class:`datetime.date` are
+133.         serialized to :rfc:`822` strings. This is the same as the HTTP
+134.         date format.
+135.     -   :class:`uuid.UUID` is serialized to a string.
+136.     -   :class:`dataclasses.dataclass` is passed to
+137.         :func:`dataclasses.asdict`.
+138.     -   :class:`~markupsafe.Markup` (or any object with a ``__html__``
+139.         method) will call the ``__html__`` method to get a string.
+140.     """
+141. 
+142.     default: t.Callable[[t.Any], t.Any] = staticmethod(_default)
+143.     """Apply this function to any object that :meth:`json.dumps` does
+144.     not know how to serialize. It should return a valid JSON type or
+145.     raise a ``TypeError``.
+146.     """
+147. 
+148.     ensure_ascii = True
+149.     """Replace non-ASCII characters with escape sequences. This may be
+150.     more compatible with some clients, but can be disabled for better
+151.     performance and size.
+152.     """
+153. 
+154.     sort_keys = True
+155.     """Sort the keys in any serialized dicts. This may be useful for
+156.     some caching situations, but can be disabled for better performance.
+157.     When enabled, keys must all be strings, they are not converted
+158.     before sorting.
+159.     """
+160. 
+161.     compact: bool | None = None
+162.     """If ``True``, or ``None`` out of debug mode, the :meth:`response`
+163.     output will not add indentation, newlines, or spaces. If ``False``,
+164.     or ``None`` in debug mode, it will use a non-compact representation.
+165.     """
+166. 
+167.     mimetype = "application/json"
+168.     """The mimetype set in :meth:`response`."""
+169. 
+170.     def dumps(self, obj: t.Any, **kwargs: t.Any) -> str:
+171.         """Serialize data as JSON to a string.
+172. 
+173.         Keyword arguments are passed to :func:`json.dumps`. Sets some
+174.         parameter defaults from the :attr:`default`,
+175.         :attr:`ensure_ascii`, and :attr:`sort_keys` attributes.
+176. 
+177.         :param obj: The data to serialize.
+178.         :param kwargs: Passed to :func:`json.dumps`.
+179.         """
+180.         kwargs.setdefault("default", self.default)
+181.         kwargs.setdefault("ensure_ascii", self.ensure_ascii)
+182.         kwargs.setdefault("sort_keys", self.sort_keys)
+183.         return json.dumps(obj, **kwargs)
+184. 
+185.     def loads(self, s: str | bytes, **kwargs: t.Any) -> t.Any:
+186.         """Deserialize data as JSON from a string or bytes.
+187. 
+188.         :param s: Text or UTF-8 bytes.
+189.         :param kwargs: Passed to :func:`json.loads`.
+190.         """
+191.         return json.loads(s, **kwargs)
+192. 
+193.     def response(self, *args: t.Any, **kwargs: t.Any) -> Response:
+194.         """Serialize the given arguments as JSON, and return a
+195.         :class:`~flask.Response` object with it. The response mimetype
+196.         will be "application/json" and can be changed with
+197.         :attr:`mimetype`.
+198. 
+199.         If :attr:`compact` is ``False`` or debug mode is enabled, the
+200.         output will be formatted to be easier to read.
+201. 
+202.         Either positional or keyword arguments can be given, not both.
+203.         If no arguments are given, ``None`` is serialized.
+204. 
+205.         :param args: A single value to serialize, or multiple values to
+206.             treat as a list to serialize.
+207.         :param kwargs: Treat as a dict to serialize.
+208.         """
+209.         obj = self._prepare_response_obj(args, kwargs)
+210.         dump_args: dict[str, t.Any] = {}
+211. 
+212.         if (self.compact is None and self._app.debug) or self.compact is False:
+213.             dump_args.setdefault("indent", 2)
+214.         else:
+215.             dump_args.setdefault("separators", (",", ":"))
+216. 
+217.         return self._app.response_class(
+218.             f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+219.         )
+220.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 21s</sub>
+
+### ❌ `view`
+
+**view the file at /mnt/batch/tasks/workitems/adfv2-test_gen_rubric/job-1/d2edba2f-1010-437e-a0e6-af474fb84e56/wd/.copilot/session-state/ba59580a-e069-4183-8259-a2f53348ddbb/plan.md.**
+
+/mnt/batch/tasks/workitems/adfv2-test_gen_rubric/job-1/d2edba2f-1010-437e-a0e6-af474fb84e56/wd/.copilot/session-state/ba59580a-e069-4183-8259-a2f53348ddbb/plan.md
+
+```
+Path does not exist
+```
+
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### 💬 Copilot
+
+I’ve confirmed the likely root cause in `flask/json/provider.py`. I’m dropping a short plan in session state, then I’ll reproduce the bug in-container with a focused temporary test.
+
+---
+
+<sub>⏱️ 32s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Add File: /mnt/batch/tasks/workitems/adfv2-test_gen_rubric/job-1/d2edba2f-1010-437e-a0e6-af474fb84e56/wd/.copilot/session-state/ba59580a-e069-4183-8259-a2f53348ddbb/plan.md\n+1. Inspect Flask's JSON provider and current JSON tests to confirm how `date` should serialize.\n+2. Add a small temporary test that reproduces the `date` serialization failure, and run it in the provided container to confirm the regression.\n+3. Patch the JSON provider so `datetime.date` follows the existing HTTP-date serialization path.\n+4. Run the relevant JSON tests in-container, then remove the temporary test and leave only the bug fix in the final diff.\n*** End Patch\n"
+```
+
+</details>
+
+```
+Added 1 file(s): /mnt/batch/tasks/workitems/adfv2-test_gen_rubric/job-1/d2edba2f-1010-437e-a0e6-af474fb84e56/wd/.copilot/session-state/ba59580a-e069-4183-8259-a2f53348ddbb/plan.md
+```
+
+
+---
+
+<sub>⏱️ 38s</sub>
+
+### ❌ `rg`
+
+**/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/tests**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "def app_ctx|@pytest.fixture\\s*\\n.*app_ctx|yield.*app_ctx",
+  "path": "/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/tests",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 50
+}
+```
+
+</details>
+
+```
+rg: the literal "\n" is not allowed in a regex
+
+Consider enabling multiline mode with the --multiline flag (or -U for short).
+When multiline mode is enabled, new line characters can be matched.
+```
+
+
+---
+
+<sub>⏱️ 40s</sub>
+
+### ✅ `bash`
+
+**Run existing failing JSON test in container**
+
+$ cd /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo && docker exec bugbash-f330013f bash -lc "cd /repo && python3 -m pytest tests/test_json.py::test_jsonify_datetime[value1] -xvs"
+
+<details>
+<summary>79 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 1 item
+
+tests/test_json.py::test_jsonify_datetime[value1] FAILED
+
+=================================== FAILURES ===================================
+________________________ test_jsonify_datetime[value1] _________________________
+
+app = <Flask 'flask_test'>, client = <FlaskClient <Flask 'flask_test'>>
+value = datetime.date(1975, 1, 5)
+
+    @pytest.mark.parametrize(
+        "value", [datetime.datetime(1973, 3, 11, 6, 30, 45), datetime.date(1975, 1, 5)]
+    )
+    def test_jsonify_datetime(app, client, value):
+        @app.route("/")
+        def index():
+            return flask.jsonify(value=value)
+    
+>       r = client.get()
+
+tests/test_json.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/local/lib/python3.10/site-packages/werkzeug/test.py:1162: in get
+    return self.open(*args, **kw)
+src/flask/testing.py:235: in open
+    response = super().open(
+/usr/local/lib/python3.10/site-packages/werkzeug/test.py:1116: in open
+    response_parts = self.run_wsgi_app(request.environ, buffered=buffered)
+/usr/local/lib/python3.10/site-packages/werkzeug/test.py:988: in run_wsgi_app
+    rv = run_wsgi_app(self.application, environ, buffered=buffered)
+/usr/local/lib/python3.10/site-packages/werkzeug/test.py:1264: in run_wsgi_app
+    app_rv = app(environ, start_response)
+src/flask/app.py:1625: in __call__
+    return self.wsgi_app(environ, start_response)
+src/flask/app.py:1600: in wsgi_app
+    response = self.handle_exception(ctx, e)
+src/flask/app.py:1597: in wsgi_app
+    response = self.full_dispatch_request(ctx)
+src/flask/app.py:1018: in full_dispatch_request
+    rv = self.handle_user_exception(ctx, e)
+src/flask/app.py:1016: in full_dispatch_request
+    rv = self.dispatch_request(ctx)
+src/flask/app.py:990: in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+tests/test_json.py:139: in index
+    return flask.jsonify(value=value)
+src/flask/json/__init__.py:170: in jsonify
+    return current_app.json.response(*args, **kwargs)  # type: ignore[return-value]
+src/flask/json/provider.py:218: in response
+    f"{self.dumps(obj, **dump_args)}\n", mimetype=self.mimetype
+src/flask/json/provider.py:183: in dumps
+    return json.dumps(obj, **kwargs)
+/usr/local/lib/python3.10/json/__init__.py:238: in dumps
+    **kw).encode(obj)
+/usr/local/lib/python3.10/json/encoder.py:199: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+/usr/local/lib/python3.10/json/encoder.py:257: in iterencode
+    return _iterencode(o, 0)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+o = datetime.date(1975, 1, 5)
+
+    def _default(o: t.Any) -> t.Any:
+        if isinstance(o, timedelta):
+            return o.total_seconds()
+    
+        if isinstance(o, datetime):
+            return http_date(o)
+    
+        if isinstance(o, (decimal.Decimal, uuid.UUID)):
+            return str(o)
+    
+        if dataclasses and dataclasses.is_dataclass(o):
+            return dataclasses.asdict(o)  # type: ignore[arg-type]
+    
+        if hasattr(o, "__html__"):
+            return str(o.__html__())
+    
+>       raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+E       TypeError: Object of type date is not JSON serializable
+
+src/flask/json/provider.py:125: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_json.py::test_jsonify_datetime[value1] - TypeError: Object ...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.20s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 44s</sub>
+
+### 💬 Copilot
+
+The existing suite already reproduces the `jsonify` failure exactly; I’m still adding a narrower temporary `dumps(date)` check because the report calls out both code paths. After that I’ll patch the serializer in one spot.
+
+---
+
+<sub>⏱️ 44s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/tests**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "def app_ctx",
+  "path": "/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/tests",
+  "output_mode": "content",
+  "glob": "**/*.py",
+  "-n": true,
+  "head_limit": 20
+}
+```
+
+</details>
+
+```
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/tests/test_blueprints.py:935:    def app_ctx():
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/tests/conftest.py:55:def app_ctx(app):
+```
+
+
+---
+
+<sub>⏱️ 44s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/tests/conftest.py.**
+
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/tests/conftest.py
+
+<details>
+<summary>130 lines</summary>
+
+```
+1. import os
+2. import sys
+3. 
+4. import pytest
+5. from _pytest import monkeypatch
+6. 
+7. from flask import Flask
+8. from flask.globals import app_ctx as _app_ctx
+9. 
+10. 
+11. @pytest.fixture(scope="session", autouse=True)
+12. def _standard_os_environ():
+13.     """Set up ``os.environ`` at the start of the test session to have
+14.     standard values. Returns a list of operations that is used by
+15.     :func:`._reset_os_environ` after each test.
+16.     """
+17.     mp = monkeypatch.MonkeyPatch()
+18.     out = (
+19.         (os.environ, "FLASK_ENV_FILE", monkeypatch.notset),
+20.         (os.environ, "FLASK_APP", monkeypatch.notset),
+21.         (os.environ, "FLASK_DEBUG", monkeypatch.notset),
+22.         (os.environ, "FLASK_RUN_FROM_CLI", monkeypatch.notset),
+23.         (os.environ, "WERKZEUG_RUN_MAIN", monkeypatch.notset),
+24.     )
+25. 
+26.     for _, key, value in out:
+27.         if value is monkeypatch.notset:
+28.             mp.delenv(key, False)
+29.         else:
+30.             mp.setenv(key, value)
+31. 
+32.     yield out
+33.     mp.undo()
+34. 
+35. 
+36. @pytest.fixture(autouse=True)
+37. def _reset_os_environ(monkeypatch, _standard_os_environ):
+38.     """Reset ``os.environ`` to the standard environ after each test,
+39.     in case a test changed something without cleaning up.
+40.     """
+41.     monkeypatch._setitem.extend(_standard_os_environ)
+42. 
+43. 
+44. @pytest.fixture
+45. def app():
+46.     app = Flask("flask_test", root_path=os.path.dirname(__file__))
+47.     app.config.update(
+48.         TESTING=True,
+49.         SECRET_KEY="test key",
+50.     )
+51.     return app
+52. 
+53. 
+54. @pytest.fixture
+55. def app_ctx(app):
+56.     with app.app_context() as ctx:
+57.         yield ctx
+58. 
+59. 
+60. @pytest.fixture
+61. def req_ctx(app):
+62.     with app.test_request_context() as ctx:
+63.         yield ctx
+64. 
+65. 
+66. @pytest.fixture
+67. def client(app):
+68.     return app.test_client()
+69. 
+70. 
+71. @pytest.fixture
+72. def test_apps(monkeypatch):
+73.     monkeypatch.syspath_prepend(os.path.join(os.path.dirname(__file__), "test_apps"))
+74.     original_modules = set(sys.modules.keys())
+75. 
+76.     yield
+77. 
+78.     # Remove any imports cached during the test. Otherwise "import app"
+79.     # will work in the next test even though it's no longer on the path.
+80.     for key in sys.modules.keys() - original_modules:
+81.         sys.modules.pop(key)
+82. 
+83. 
+84. @pytest.fixture(autouse=True)
+85. def leak_detector():
+86.     """Fails if any app contexts are still pushed when a test ends. Pops all
+87.     contexts so subsequent tests are not affected.
+88.     """
+89.     yield
+90.     leaks = []
+91. 
+92.     while _app_ctx:
+93.         leaks.append(_app_ctx._get_current_object())
+94.         _app_ctx.pop()
+95. 
+96.     assert not leaks
+97. 
+98. 
+99. @pytest.fixture
+100. def modules_tmp_path(tmp_path, monkeypatch):
+101.     """A temporary directory added to sys.path."""
+102.     rv = tmp_path / "modules_tmp"
+103.     rv.mkdir()
+104.     monkeypatch.syspath_prepend(os.fspath(rv))
+105.     return rv
+106. 
+107. 
+108. @pytest.fixture
+109. def modules_tmp_path_prefix(modules_tmp_path, monkeypatch):
+110.     monkeypatch.setattr(sys, "prefix", os.fspath(modules_tmp_path))
+111.     return modules_tmp_path
+112. 
+113. 
+114. @pytest.fixture
+115. def site_packages(modules_tmp_path, monkeypatch):
+116.     """Create a fake site-packages."""
+117.     py_dir = f"python{sys.version_info.major}.{sys.version_info.minor}"
+118.     rv = modules_tmp_path / "lib" / py_dir / "site-packages"
+119.     rv.mkdir(parents=True)
+120.     monkeypatch.syspath_prepend(os.fspath(rv))
+121.     return rv
+122. 
+123. 
+124. @pytest.fixture
+125. def purge_module(request):
+126.     def inner(name):
+127.         request.addfinalizer(lambda: sys.modules.pop(name, None))
+128. 
+129.     return inner
+130.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 44s</sub>
+
+### ✅ `view`
+
+**view the file at /mnt/batch/tasks/workitems/adfv2-test_gen_rubric/job-1/d2edba2f-1010-437e-a0e6-af474fb84e56/wd/.copilot/session-state/ba59580a-e069-4183-8259-a2f53348ddbb/plan.md.**
+
+/mnt/batch/tasks/workitems/adfv2-test_gen_rubric/job-1/d2edba2f-1010-437e-a0e6-af474fb84e56/wd/.copilot/session-state/ba59580a-e069-4183-8259-a2f53348ddbb/plan.md
+
+```
+1. 1. Inspect Flask's JSON provider and current JSON tests to confirm how `date` should serialize.
+2. 2. Add a small temporary test that reproduces the `date` serialization failure, and run it in the provided container to confirm the regression.
+3. 3. Patch the JSON provider so `datetime.date` follows the existing HTTP-date serialization path.
+4. 4. Run the relevant JSON tests in-container, then remove the temporary test and leave only the bug fix in the final diff.
+5. 
+```
+
+
+---
+
+<sub>⏱️ 51s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/tests/test_json.py\n@@\n @pytest.mark.parametrize(\n     \"value\", [datetime.datetime(1973, 3, 11, 6, 30, 45), datetime.date(1975, 1, 5)]\n )\n def test_jsonify_datetime(app, client, value):\n@@\n     r = client.get()\n     assert r.json[\"value\"] == http_date(value)\n \n \n+@pytest.mark.parametrize(\"push_app_context\", [False, True])\n+def test_json_dumps_date(app, push_app_context):\n+    value = datetime.date(1975, 1, 5)\n+    expected = f'\"{http_date(value)}\"'\n+\n+    if push_app_context:\n+        with app.app_context():\n+            assert flask.json.dumps(value) == expected\n+    else:\n+        assert flask.json.dumps(value) == expected\n+\n+\n class FixedOffset(datetime.tzinfo):\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/tests/test_json.py
+```
+
+
+---
+
+<sub>⏱️ 55s</sub>
+
+### 💬 Copilot
+
+I’ve added the temporary reproducer for `flask.json.dumps(date)` in and out of app context. Running that now should fail on the current code for the same reason as the existing `jsonify` regression.
+
+---
+
+<sub>⏱️ 56s</sub>
+
+### ✅ `bash`
+
+**Run temporary failing date dumps test**
+
+$ cd /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo && docker exec bugbash-f330013f bash -lc "cd /repo && python3 -m pytest tests/test_json.py::test_json_dumps_date -xvs"
+
+<details>
+<summary>51 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 2 items
+
+tests/test_json.py::test_json_dumps_date[False] FAILED
+
+=================================== FAILURES ===================================
+_________________________ test_json_dumps_date[False] __________________________
+
+app = <Flask 'flask_test'>, push_app_context = False
+
+    @pytest.mark.parametrize("push_app_context", [False, True])
+    def test_json_dumps_date(app, push_app_context):
+        value = datetime.date(1975, 1, 5)
+        expected = f'"{http_date(value)}"'
+    
+        if push_app_context:
+            with app.app_context():
+                assert flask.json.dumps(value) == expected
+        else:
+>           assert flask.json.dumps(value) == expected
+
+tests/test_json.py:154: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/flask/json/__init__.py:44: in dumps
+    return _json.dumps(obj, **kwargs)
+/usr/local/lib/python3.10/json/__init__.py:238: in dumps
+    **kw).encode(obj)
+/usr/local/lib/python3.10/json/encoder.py:199: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+/usr/local/lib/python3.10/json/encoder.py:257: in iterencode
+    return _iterencode(o, 0)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+o = datetime.date(1975, 1, 5)
+
+    def _default(o: t.Any) -> t.Any:
+        if isinstance(o, timedelta):
+            return o.total_seconds()
+    
+        if isinstance(o, datetime):
+            return http_date(o)
+    
+        if isinstance(o, (decimal.Decimal, uuid.UUID)):
+            return str(o)
+    
+        if dataclasses and dataclasses.is_dataclass(o):
+            return dataclasses.asdict(o)  # type: ignore[arg-type]
+    
+        if hasattr(o, "__html__"):
+            return str(o.__html__())
+    
+>       raise TypeError(f"Object of type {type(o).__name__} is not JSON serializable")
+E       TypeError: Object of type date is not JSON serializable
+
+src/flask/json/provider.py:125: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_json.py::test_json_dumps_date[False] - TypeError: Object of...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.08s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 0s</sub>
+
+### 💬 Copilot
+
+The reproducer failed as expected. I’m fixing the shared `_default` serializer now; that function is used by both `flask.json.dumps()` outside an app context and the default app JSON provider.
+
+---
+
+<sub>⏱️ 1m 0s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/__init__.py.**
+
+/tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/__init__.py (lines 1-120)
+
+<details>
+<summary>120 lines</summary>
+
+```
+1. from __future__ import annotations
+2. 
+3. import json as _json
+4. import typing as t
+5. 
+6. from ..globals import current_app
+7. from .provider import _default
+8. 
+9. if t.TYPE_CHECKING:  # pragma: no cover
+10.     from ..wrappers import Response
+11. 
+12. 
+13. def dumps(obj: t.Any, **kwargs: t.Any) -> str:
+14.     """Serialize data as JSON.
+15. 
+16.     If :data:`~flask.current_app` is available, it will use its
+17.     :meth:`app.json.dumps() <flask.json.provider.JSONProvider.dumps>`
+18.     method, otherwise it will use :func:`json.dumps`.
+19. 
+20.     :param obj: The data to serialize.
+21.     :param kwargs: Arguments passed to the ``dumps`` implementation.
+22. 
+23.     .. versionchanged:: 2.3
+24.         The ``app`` parameter was removed.
+25. 
+26.     .. versionchanged:: 2.2
+27.         Calls ``current_app.json.dumps``, allowing an app to override
+28.         the behavior.
+29. 
+30.     .. versionchanged:: 2.0.2
+31.         :class:`decimal.Decimal` is supported by converting to a string.
+32. 
+33.     .. versionchanged:: 2.0
+34.         ``encoding`` will be removed in Flask 2.1.
+35. 
+36.     .. versionchanged:: 1.0.3
+37.         ``app`` can be passed directly, rather than requiring an app
+38.         context for configuration.
+39.     """
+40.     if current_app:
+41.         return current_app.json.dumps(obj, **kwargs)
+42. 
+43.     kwargs.setdefault("default", _default)
+44.     return _json.dumps(obj, **kwargs)
+45. 
+46. 
+47. def dump(obj: t.Any, fp: t.IO[str], **kwargs: t.Any) -> None:
+48.     """Serialize data as JSON and write to a file.
+49. 
+50.     If :data:`~flask.current_app` is available, it will use its
+51.     :meth:`app.json.dump() <flask.json.provider.JSONProvider.dump>`
+52.     method, otherwise it will use :func:`json.dump`.
+53. 
+54.     :param obj: The data to serialize.
+55.     :param fp: A file opened for writing text. Should use the UTF-8
+56.         encoding to be valid JSON.
+57.     :param kwargs: Arguments passed to the ``dump`` implementation.
+58. 
+59.     .. versionchanged:: 2.3
+60.         The ``app`` parameter was removed.
+61. 
+62.     .. versionchanged:: 2.2
+63.         Calls ``current_app.json.dump``, allowing an app to override
+64.         the behavior.
+65. 
+66.     .. versionchanged:: 2.0
+67.         Writing to a binary file, and the ``encoding`` argument, will be
+68.         removed in Flask 2.1.
+69.     """
+70.     if current_app:
+71.         current_app.json.dump(obj, fp, **kwargs)
+72.     else:
+73.         kwargs.setdefault("default", _default)
+74.         _json.dump(obj, fp, **kwargs)
+75. 
+76. 
+77. def loads(s: str | bytes, **kwargs: t.Any) -> t.Any:
+78.     """Deserialize data as JSON.
+79. 
+80.     If :data:`~flask.current_app` is available, it will use its
+81.     :meth:`app.json.loads() <flask.json.provider.JSONProvider.loads>`
+82.     method, otherwise it will use :func:`json.loads`.
+83. 
+84.     :param s: Text or UTF-8 bytes.
+85.     :param kwargs: Arguments passed to the ``loads`` implementation.
+86. 
+87.     .. versionchanged:: 2.3
+88.         The ``app`` parameter was removed.
+89. 
+90.     .. versionchanged:: 2.2
+91.         Calls ``current_app.json.loads``, allowing an app to override
+92.         the behavior.
+93. 
+94.     .. versionchanged:: 2.0
+95.         ``encoding`` will be removed in Flask 2.1. The data must be a
+96.         string or UTF-8 bytes.
+97. 
+98.     .. versionchanged:: 1.0.3
+99.         ``app`` can be passed directly, rather than requiring an app
+100.         context for configuration.
+101.     """
+102.     if current_app:
+103.         return current_app.json.loads(s, **kwargs)
+104. 
+105.     return _json.loads(s, **kwargs)
+106. 
+107. 
+108. def load(fp: t.IO[t.AnyStr], **kwargs: t.Any) -> t.Any:
+109.     """Deserialize data as JSON read from a file.
+110. 
+111.     If :data:`~flask.current_app` is available, it will use its
+112.     :meth:`app.json.load() <flask.json.provider.JSONProvider.load>`
+113.     method, otherwise it will use :func:`json.load`.
+114. 
+115.     :param fp: A file opened for reading text or UTF-8 bytes.
+116.     :param kwargs: Arguments passed to the ``load`` implementation.
+117. 
+118.     .. versionchanged:: 2.3
+119.         The ``app`` parameter was removed.
+120.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 3s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py\n@@\n import dataclasses\n import decimal\n import json\n import typing as t\n import uuid\n import weakref\n+from datetime import date\n from datetime import datetime\n from datetime import timedelta\n@@\n-    if isinstance(o, datetime):\n+    if isinstance(o, (date, datetime)):\n         return http_date(o)\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo/src/flask/json/provider.py
+```
+
+
+---
+
+<sub>⏱️ 1m 10s</sub>
+
+### 💬 Copilot
+
+The code change is tiny and centralized, so I’m validating the whole JSON test module first. If that stays clean, I’ll remove the temporary test and do the final requested pass with only the bug fix left.
+
+---
+
+<sub>⏱️ 1m 11s</sub>
+
+### ✅ `bash`
+
+**Run JSON test module in container**
+
+$ cd /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo && docker exec bugbash-f330013f bash -lc "cd /repo && python3 -m pytest tests/test_json.py -xvs"
+
+<details>
+<summary>42 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 33 items
+
+tests/test_json.py::test_bad_request_debug_message[True] PASSED
+tests/test_json.py::test_bad_request_debug_message[False] PASSED
+tests/test_json.py::test_json_bad_requests PASSED
+tests/test_json.py::test_json_custom_mimetypes PASSED
+tests/test_json.py::test_json_as_unicode[True-"\\u2603"] PASSED
+tests/test_json.py::test_json_as_unicode[False-"\u2603"] PASSED
+tests/test_json.py::test_json_dump_to_file PASSED
+tests/test_json.py::test_jsonify_basic_types[0] PASSED
+tests/test_json.py::test_jsonify_basic_types[-1] PASSED
+tests/test_json.py::test_jsonify_basic_types[1] PASSED
+tests/test_json.py::test_jsonify_basic_types[23] PASSED
+tests/test_json.py::test_jsonify_basic_types[3.14] PASSED
+tests/test_json.py::test_jsonify_basic_types[s] PASSED
+tests/test_json.py::test_jsonify_basic_types[longer string] PASSED
+tests/test_json.py::test_jsonify_basic_types[True] PASSED
+tests/test_json.py::test_jsonify_basic_types[False] PASSED
+tests/test_json.py::test_jsonify_basic_types[None] PASSED
+tests/test_json.py::test_jsonify_dicts PASSED
+tests/test_json.py::test_jsonify_arrays PASSED
+tests/test_json.py::test_jsonify_datetime[value0] PASSED
+tests/test_json.py::test_jsonify_datetime[value1] PASSED
+tests/test_json.py::test_json_dumps_date[False] PASSED
+tests/test_json.py::test_json_dumps_date[True] PASSED
+tests/test_json.py::test_jsonify_aware_datetimes[tz0] PASSED
+tests/test_json.py::test_jsonify_aware_datetimes[tz1] PASSED
+tests/test_json.py::test_jsonify_aware_datetimes[tz2] PASSED
+tests/test_json.py::test_jsonify_uuid_types PASSED
+tests/test_json.py::test_json_decimal PASSED
+tests/test_json.py::test_json_attr PASSED
+tests/test_json.py::test_tojson_filter PASSED
+tests/test_json.py::test_json_customization PASSED
+tests/test_json.py::test_json_key_sorting PASSED
+tests/test_json.py::test_html_method PASSED
+
+============================== 33 passed in 0.10s ==============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 20s</sub>
+
+### 💬 Copilot
+
+The fix holds across the JSON module. I’m now removing the temporary reproducer exactly as requested, then I’ll rerun the requested regression check with a clean diff that only touches the serializer.
+
+---
+
+<sub>⏱️ 1m 22s</sub>
+
+### ✅ `bash`
+
+**Revert temp test and rerun JSON tests**
+
+$ cd /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo && git checkout -- tests/test_json.py && docker exec bugbash-f330013f bash -lc "cd /repo && python3 -m pytest tests/test_json.py::test_jsonify_datetime[value1] -xvs" && docker exec bugbash-f330013f bash -lc "cd /repo && python3 -m pytest tests/test_json.py -xvs"
+
+<details>
+<summary>49 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 1 item
+
+tests/test_json.py::test_jsonify_datetime[value1] PASSED
+
+============================== 1 passed in 0.04s ===============================
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 31 items
+
+tests/test_json.py::test_bad_request_debug_message[True] PASSED
+tests/test_json.py::test_bad_request_debug_message[False] PASSED
+tests/test_json.py::test_json_bad_requests PASSED
+tests/test_json.py::test_json_custom_mimetypes PASSED
+tests/test_json.py::test_json_as_unicode[True-"\\u2603"] PASSED
+tests/test_json.py::test_json_as_unicode[False-"\u2603"] PASSED
+tests/test_json.py::test_json_dump_to_file PASSED
+tests/test_json.py::test_jsonify_basic_types[0] PASSED
+tests/test_json.py::test_jsonify_basic_types[-1] PASSED
+tests/test_json.py::test_jsonify_basic_types[1] PASSED
+tests/test_json.py::test_jsonify_basic_types[23] PASSED
+tests/test_json.py::test_jsonify_basic_types[3.14] PASSED
+tests/test_json.py::test_jsonify_basic_types[s] PASSED
+tests/test_json.py::test_jsonify_basic_types[longer string] PASSED
+tests/test_json.py::test_jsonify_basic_types[True] PASSED
+tests/test_json.py::test_jsonify_basic_types[False] PASSED
+tests/test_json.py::test_jsonify_basic_types[None] PASSED
+tests/test_json.py::test_jsonify_dicts PASSED
+tests/test_json.py::test_jsonify_arrays PASSED
+tests/test_json.py::test_jsonify_datetime[value0] PASSED
+tests/test_json.py::test_jsonify_datetime[value1] PASSED
+tests/test_json.py::test_jsonify_aware_datetimes[tz0] PASSED
+tests/test_json.py::test_jsonify_aware_datetimes[tz1] PASSED
+tests/test_json.py::test_jsonify_aware_datetimes[tz2] PASSED
+tests/test_json.py::test_jsonify_uuid_types PASSED
+tests/test_json.py::test_json_decimal PASSED
+tests/test_json.py::test_json_attr PASSED
+tests/test_json.py::test_tojson_filter PASSED
+tests/test_json.py::test_json_customization PASSED
+tests/test_json.py::test_json_key_sorting PASSED
+tests/test_json.py::test_html_method PASSED
+
+============================== 31 passed in 0.13s ==============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 27s</sub>
+
+### 💬 Copilot
+
+The test file is clean again and the original regression check now passes. I’m doing one last repo-wide pytest pass, then I’ll capture the final diff so the patch is just the provider fix.
+
+---
+
+<sub>⏱️ 1m 30s</sub>
+
+### ✅ `bash`
+
+**Run full pytest and show final diff**
+
+$ cd /tmp/bugbash_feature-add-73e5b42d_gpt-5.4_tbtfib58/repo && docker exec bugbash-f330013f bash -lc "cd /repo && python3 -m pytest" && git --no-pager diff
+
+<details>
+<summary>53 lines</summary>
+
+```diff
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0
+rootdir: /repo
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.13.0
+collected 492 items
+
+tests/test_appctx.py ...............                                     [  3%]
+tests/test_async.py ........                                             [  4%]
+tests/test_basic.py .................................................... [ 15%]
+........................................................................ [ 29%]
+........                                                                 [ 31%]
+tests/test_blueprints.py ............................................... [ 41%]
+.............                                                            [ 43%]
+tests/test_cli.py ...................................................... [ 54%]
+....                                                                     [ 55%]
+tests/test_config.py ...s...............                                 [ 59%]
+tests/test_converters.py ..                                              [ 59%]
+tests/test_helpers.py ...................................                [ 66%]
+tests/test_instance_config.py .......                                    [ 68%]
+tests/test_json.py ...............................                       [ 74%]
+tests/test_json_tag.py ..............                                    [ 77%]
+tests/test_logging.py ......                                             [ 78%]
+tests/test_regression.py .                                               [ 78%]
+tests/test_reqctx.py ...........                                         [ 81%]
+tests/test_request.py ...                                                [ 81%]
+tests/test_session_interface.py .                                        [ 81%]
+tests/test_signals.py .......                                            [ 83%]
+tests/test_subclassing.py .                                              [ 83%]
+tests/test_templating.py ................................                [ 90%]
+tests/test_testing.py .........................                          [ 95%]
+tests/test_user_error_handler.py .........                               [ 96%]
+tests/test_views.py ...............                                      [100%]
+
+======================== 491 passed, 1 skipped in 2.40s ========================
+diff --git a/src/flask/json/provider.py b/src/flask/json/provider.py
+index 65f0601..90e422f 100644
+--- a/src/flask/json/provider.py
++++ b/src/flask/json/provider.py
+@@ -6,6 +6,7 @@ import json
+ import typing as t
+ import uuid
+ import weakref
++from datetime import date
+ from datetime import datetime
+ from datetime import timedelta
+ 
+@@ -110,7 +111,7 @@ def _default(o: t.Any) -> t.Any:
+     if isinstance(o, timedelta):
+         return o.total_seconds()
+ 
+-    if isinstance(o, datetime):
++    if isinstance(o, (date, datetime)):
+         return http_date(o)
+ 
+     if isinstance(o, (decimal.Decimal, uuid.UUID)):
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 35s</sub>
+
+### 💬 Copilot
+
+Fixed the regression in `flask/json/provider.py`: the shared JSON fallback now treats `datetime.date` the same as `datetime.datetime`, restoring HTTP-date serialization for both `jsonify(...)` and `flask.json.dumps(...)`.
+
+**Final patch:** only `src/flask/json/provider.py` changed, adding `date` to the existing `http_date(...)` branch:
+```diff
++from datetime import date
+ from datetime import datetime
+ ...
+-    if isinstance(o, datetime):
++    if isinstance(o, (date, datetime)):
+         return http_date(o)
+```
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
