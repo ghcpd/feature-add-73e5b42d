@@ -6,6 +6,7 @@ import json
 import typing as t
 import uuid
 import weakref
+from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
@@ -111,6 +112,9 @@ def _default(o: t.Any) -> t.Any:
         return o.total_seconds()
 
     if isinstance(o, datetime):
+        return http_date(o)
+
+    if isinstance(o, date):
         return http_date(o)
 
     if isinstance(o, (decimal.Decimal, uuid.UUID)):
